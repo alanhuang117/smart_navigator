@@ -184,15 +184,15 @@ button { color: inherit; }
 .note-icon { color: var(--cyan); font-size: 13px; }
 .table-wrap { overflow-x: auto; }
 .comparison-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.comparison-table th, .comparison-table td { padding: 9px 5px; border-bottom: 1px solid rgba(159, 180, 203, .075); color: #a7b6c4; font-size: 9px; text-align: right; white-space: nowrap; }
-.comparison-table thead th { color: #9aabba; font-size: 8px; font-weight: 600; }
+.comparison-table th, .comparison-table td { padding: 9px 5px; border-bottom: 1px solid rgba(159, 180, 203, .075); color: #a7b6c4; font-size: 11px; text-align: right; white-space: nowrap; }
+.comparison-table thead th { color: #9aabba; font-size: 10px; font-weight: 600; }
 .comparison-table th:first-child { width: 35%; text-align: left; }
 .comparison-table tbody th { color: #8799aa; font-weight: 400; }
-.comparison-table tbody td { color: #d1dce5; font-family: "DM Mono", monospace; font-size: 9px; }
+.comparison-table tbody td { color: #d1dce5; font-family: "DM Mono", monospace; font-size: 11px; }
 .algo-dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; vertical-align: 1px; }
 .dijkstra-dot { background: var(--orange); }
 .astar-dot { background: var(--cyan); }
-.route-summary { margin-top: 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .018); color: #94a6b6; font-size: 9px; line-height: 1.7; }
+.route-summary { margin-top: 12px; padding: 10px 11px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, .018); color: #94a6b6; font-size: 11px; line-height: 1.7; }
 .route-summary.is-success { border-color: rgba(84, 215, 232, .18); color: #c4d5e0; }
 .route-summary.is-error { border-color: rgba(251, 113, 133, .22); color: #f3a5b1; }
 .explain-section { border-bottom: 1px solid var(--line); }
