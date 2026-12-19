@@ -218,7 +218,7 @@ function bindRoadInteraction(layer, edge) {
       refreshIslandVisualization();
       const action = edge.isClosed ? "已封閉" : "已解除封閉";
       showMapMessage(`${action}「${edge.name}」${changed.length > 1 ? "（雙向同步）" : ""}`);
-      recalculateAfterChange();
+      prepareForNavigationAfterRoadChange();
     } else if (state.mode === "traffic") {
       const changed = state.graph.toggleTraffic(edge.id);
       for (const member of changed) {
@@ -227,7 +227,7 @@ function bindRoadInteraction(layer, edge) {
         memberLayer?.setTooltipContent(roadTooltipContent(member));
       }
       showMapMessage(`「${edge.name}」路況更新為 ${edge.trafficMultiplier}×${changed.length > 1 ? "（雙向同步）" : ""}`);
-      recalculateAfterChange();
+      prepareForNavigationAfterRoadChange();
     } else {
       showMapMessage(`${edge.name} · ${formatNumber(edge.length, 1)} m · ${edge.trafficMultiplier}×${edge.isClosed ? " · 已封閉" : ""}`);
     }
@@ -615,6 +615,12 @@ function recalculateAfterChange() {
   elements.routeSummary.classList.remove("is-error", "is-success");
   elements.routeSummary.textContent = "路況已更新，正在重新規劃路徑…";
   runSearch();
+}
+
+function prepareForNavigationAfterRoadChange() {
+  resetResults();
+  elements.routeSummary.classList.remove("is-error", "is-success");
+  elements.routeSummary.textContent = "路況已更新，請按「開始導航」重新規劃路徑。";
 }
 
 function resetNetwork() {
