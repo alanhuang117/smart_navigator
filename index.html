@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10151d">
+    <meta name="description" content="以真實路網資料體驗 Dijkstra、A*、最小堆與 Union-Find 的智慧導航器。">
+    <title>路徑實驗室 · 智慧導航器</title>
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="路徑實驗室首頁">
+          <span class="brand-mark" aria-hidden="true">⌁</span>
+          <span>
+            <strong>路徑實驗室</strong>
+            <small>SMART ROUTING · DATA STRUCTURES</small>
+          </span>
+        </a>
+        <div class="topbar-meta">
+          <span class="live-dot"></span>
+          <span id="network-status">等待載入路網</span>
+          <span class="topbar-divider"></span>
+          <span class="map-location">基隆 · 海大周邊</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="map-panel" aria-label="互動路網地圖">
+          <div id="map" role="application" aria-label="Leaflet 路網地圖"></div>
+          <div class="map-corner map-corner-top">
+            <div class="map-caption">
+              <span class="caption-kicker">LIVE NETWORK</span>
+              <strong>基隆市 · 行車路網</strong>
+            </div>
+            <button id="fit-map" class="icon-button" type="button" title="檢視完整路網" aria-label="檢視完整路網">⌖</button>
+          </div>
+          <div id="comparison-banner" class="comparison-banner" role="status" aria-live="polite" hidden></div>
+          <div class="map-legend" aria-label="路況圖例">
+            <span><i class="legend-line legend-normal"></i>順暢</span>
+            <span><i class="legend-line legend-congested"></i>塞車 3×</span>
+            <span><i class="legend-line legend-severe"></i>壅塞 5×</span>
+            <span><i class="legend-line legend-closed"></i>封路</span>
+            <span id="legend-dijkstra-extra" class="compare-legend-item" hidden><i class="legend-line legend-dijkstra-extra"></i>Dijkstra 額外探索</span>
+            <span id="legend-astar-explored" class="compare-legend-item" hidden><i class="legend-line legend-astar-explored"></i>A* 探索範圍</span>
+          </div>
+          <div id="map-notice" class="map-notice" role="status" aria-live="polite"></div>
+          <div id="map-message" class="map-message" role="status">
+            <h2>載入路網資料中</h2>
+            <p>若提示未消失，請確認 <code>data/map_data.json</code> 存在，並透過 VS Code Live Server 或 <code>python -m http.server</code> 開啟；直接雙擊 HTML 會被瀏覽器封鎖資料讀取。</p>
+          </div>
+        </section>
+
+        <aside class="control-panel" aria-label="導航控制與資料結構狀態">
+          <div class="panel-scroll">
+            <section class="panel-section route-section">
+              <div class="section-heading">
+                <div>
+                  <span class="eyebrow">ROUTE PLANNER</span>
+                  <h1>智慧導航</h1>
+                </div>
+                <span class="section-index">01</span>
+              </div>
+
+              <div class="endpoint-list">
+                <div class="endpoint-row">
+                  <span class="endpoint-dot start-dot"></span>
+                  <div class="endpoint-copy">
+                    <span>起點</span>
+                    <strong id="start-label">尚未設定</strong>
+                  </div>
+                  <button class="text-button" type="button" data-mode="start">在地圖選取</button>
+                </div>
+                <div class="endpoint-connector" aria-hidden="true"></div>
+                <div class="endpoint-row">
+                  <span class="endpoint-dot end-dot"></span>
+                  <div class="endpoint-copy">
+                    <span>目的地</span>
+                    <strong id="end-label">尚未設定</strong>
+                  </div>
+                  <button class="text-button" type="button" data-mode="end">在地圖選取</button>
+                </div>
+              </div>
+
+              <div class="mode-label">地圖互動模式</div>
+              <div class="mode-grid" role="group" aria-label="地圖互動模式">
+                <button class="mode-button" type="button" data-mode="start" aria-pressed="false">
+                  <span class="mode-icon mode-start-icon">A</span><span>設定起點</span>
+                </button>
+                <button class="mode-button" type="button" data-mode="end" aria-pressed="false">
+                  <span class="mode-icon mode-end-icon">B</span><span>設定終點</span>
+                </button>
+                <button class="mode-button" type="button" data-mode="block" aria-pressed="false">
+                  <span class="mode-icon">⊘</span><span>施工封路</span>
+                </button>
+                <button class="mode-button" type="button" data-mode="traffic" aria-pressed="false">
+                  <span class="mode-icon">≋</span><span>動態塞車</span>
+                </button>
+              </div>
+              <p class="mode-hint" id="mode-hint">選擇模式，再點擊地圖或道路進行操作。</p>
+
+              <div class="algorithm-controls">
+                <label class="field-label" for="algorithm-select">路徑演算法</label>
+                <div class="algorithm-row">
+                  <select id="algorithm-select">
+                    <option value="astar">A* 搜尋</option>
+                    <option value="dijkstra">Dijkstra</option>
+                  </select>
+                  <button id="run-search" class="primary-button" type="button">
+                    <span aria-hidden="true">▷</span> 開始導航
+                  </button>
+                </div>
+                <button id="run-compare" class="compare-button" type="button">
+                  一鍵對比 <span>Dijkstra</span><b>vs</b><span>A*</span>
+                  <span class="compare-arrow" aria-hidden="true">↗</span>
+                </button>
+              </div>
+
+              <div class="animation-controls">
+                <div class="animation-title">
+                  <span class="field-label">搜尋過程動畫</span>
+                  <label class="switch" aria-label="啟用搜尋動畫">
+                    <input id="animation-toggle" type="checkbox" checked>
+                    <span class="switch-track"></span>
+                  </label>
+                </div>
+                <label class="speed-row" for="animation-speed">
+                  <span>動畫速度</span>
+                  <input id="animation-speed" type="range" min="4" max="60" step="4" value="12">
+                  <output id="speed-output" for="animation-speed">12 ms</output>
+                </label>
+              </div>
+            </section>
+
+            <section class="panel-section structure-section">
+              <div class="section-heading compact-heading">
+                <div>
+                  <span class="eyebrow">DATA STRUCTURES</span>
+                  <h2>路網結構</h2>
+                </div>
+                <span class="section-index">02</span>
+              </div>
+              <label class="feature-toggle">
+                <input id="island-toggle" type="checkbox" checked>
+                <span class="feature-toggle-track" aria-hidden="true"></span>
+                <span>孤島斷網透視</span>
+                <small>自動標示與主路網斷聯的區域</small>
+              </label>
+              <div class="stat-grid">
+                <div class="stat-card">
+                  <span>節點 <i>V</i></span>
+                  <strong id="stat-nodes">—</strong>
+                  <small>真實路口</small>
+                </div>
+                <div class="stat-card">
+                  <span>有向邊 <i>E</i></span>
+                  <strong id="stat-edges">—</strong>
+                  <small>道路方向</small>
+                </div>
+                <div class="stat-card warning-stat">
+                  <span>封閉邊</span>
+                  <strong id="stat-closed">—</strong>
+                  <small>即時更新</small>
+                </div>
+                <div class="stat-card accent-stat">
+                  <span>弱連通元件</span>
+                  <strong id="stat-components">—</strong>
+                  <small>Union-Find</small>
+                </div>
+                <div class="stat-card island-stat">
+                  <span>受困孤島路口數</span>
+                  <strong id="stat-isolated">—</strong>
+                  <small>Isolated Nodes</small>
+                </div>
+                <div class="stat-card accent-stat">
+                  <span>路網完整度</span>
+                  <strong id="stat-integrity">—</strong>
+                  <small>主連通區佔比</small>
+                </div>
+              </div>
+              <div class="structure-note">
+                <span class="note-icon">↗</span>
+                <span>封路後以 Union-Find 快篩物理斷點；單行方向由有向圖判斷。</span>
+              </div>
+            </section>
+
+            <section class="panel-section analysis-section">
+              <div class="section-heading compact-heading">
+                <div>
+                  <span class="eyebrow">ALGORITHM ANALYSIS</span>
+                  <h2>效能對比</h2>
+                </div>
+                <span class="section-index">03</span>
+              </div>
+              <div class="table-wrap">
+                <table class="comparison-table">
+                  <thead>
+                    <tr>
+                      <th>指標</th>
+                      <th><span class="algo-dot dijkstra-dot"></span>Dijkstra</th>
+                      <th><span class="algo-dot astar-dot"></span>A*</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><th>探索節點</th><td id="dijkstra-visited">—</td><td id="astar-visited">—</td></tr>
+                    <tr><th>節省探索</th><td>基準</td><td id="astar-saved">—</td></tr>
+                    <tr><th>運算時間</th><td id="dijkstra-time">—</td><td id="astar-time">—</td></tr>
+                    <tr><th>路徑長度</th><td id="dijkstra-distance">—</td><td id="astar-distance">—</td></tr>
+                    <tr><th>加權成本</th><td id="dijkstra-cost">—</td><td id="astar-cost">—</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div id="route-summary" class="route-summary" role="status">
+                設定起點與終點，開始探索最短路徑。
+              </div>
+            </section>
+
+            <details class="explain-section">
+              <summary>
+                <span><span class="eyebrow">UNDER THE HOOD</span><strong>演算法與資料結構</strong></span>
+                <span class="details-chevron">＋</span>
+              </summary>
+              <div class="explain-content">
+                <p><b>Min-Heap</b>：二元最小堆讓路徑佇列以 O(log N) 取得最低成本節點，避免每次排序整個佇列。</p>
+                <p><b>A* 與 Haversine</b>：以球面直線距離作為啟發值。道路成本不小於實際距離且路況倍率 ≥ 1 時，不會高估剩餘成本。</p>
+                <p><b>Union-Find</b>：將有向邊視為無向連結，用於弱連通物理孤島快篩；方向可達性仍交由 Dijkstra / A* 判斷。</p>
+              </div>
+            </details>
+
+            <div class="reset-network-wrap">
+              <button id="reset-network" class="reset-network-button" type="button">一鍵重置路網</button>
+              <small>清除封路、塞車與對比圖層</small>
+            </div>
+            <footer class="panel-footer">
+              <span>MAP DATA © OpenStreetMap contributors</span>
+              <span>學習模式 · 即時模擬</span>
+            </footer>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
